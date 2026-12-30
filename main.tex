@@ -1,0 +1,1465 @@
+% Ryve | Team 7
+% Compile twice with pdfLaTeX. All slides and artwork are in this file.
+% Search for "Slide 01" to jump to the presentation.
+\RequirePackage{fix-cm}
+\documentclass[aspectratio=169,10pt,xcolor=table]{beamer}
+\usepackage{tikz,array}
+\usetikzlibrary{shapes.geometric,positioning,arrows.meta}
+\usefonttheme{professionalfonts}
+\DeclareFontShape{OT1}{cmss}{m}{n}{<->cmss10}{}
+\DeclareFontShape{OT1}{cmss}{bx}{n}{<->cmssbx10}{}
+\ifdefined\pdfmapfile
+  \pdfmapfile{+cm.map}
+\fi
+\title{Ryve}
+\subtitle{A Decentralized Peer-to-Peer Storage Network}
+\author{Team 7}
+\date{}
+
+% Colours and common typography
+\definecolor{Accent}{HTML}{0EA394}
+\definecolor{Ink}{HTML}{0F172A}
+\definecolor{Body}{HTML}{4A5568}
+\definecolor{Panel}{HTML}{F3F6F8}
+\definecolor{Line}{HTML}{DBE3EB}
+\definecolor{Blue}{HTML}{3B82F6}
+\definecolor{Purple}{HTML}{8B5CF6}
+\definecolor{Orange}{HTML}{F59E0B}
+\setbeamercolor{normal text}{fg=Body,bg=white}
+\setbeamercolor{structure}{fg=Accent}
+\setbeamercolor{itemize item}{fg=Body}
+\setbeamercolor{panel}{fg=Body,bg=Panel}
+\setbeamerfont{normal text}{size=\normalsize}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize item}{\small$\bullet$}
+\setbeamersize{text margin left=13.3mm,text margin right=11.5mm}
+\setlength{\leftmargini}{1.2em}
+\newcommand{\topic}[2]{\def\topicnumber{#1}\def\topicname{#2}}
+\newcommand{\heading}[1]{{\color{Accent}\bfseries\large #1}\par}
+\newcommand{\spacedlist}{\setlength{\itemsep}{.88em}}
+
+% Page decoration, section heading and footer
+\setbeamertemplate{background}{%
+  \begin{tikzpicture}[remember picture,overlay]
+    \fill[Accent] (current page.north west) rectangle
+      ([xshift=1.25mm]current page.south west);
+  \end{tikzpicture}}
+\setbeamertemplate{headline}{%
+  \vspace*{6mm}
+  \hspace*{13.3mm}{\color{Accent}\fontsize{12}{14}\selectfont
+  \textbf{\topicnumber}\enspace\rule[-1pt]{.4pt}{11pt}\enspace\textbf{\topicname}}\par
+  \vspace{.6mm}\hspace*{12mm}{\color{Line}\rule{136mm}{.45pt}}\par}
+\topic{}{}
+\setbeamertemplate{frametitle}{%
+  \vspace{1mm}\raggedright
+  {\color{Ink}\fontsize{19.7}{22}\selectfont\bfseries\insertframetitle\par}}
+\setbeamertemplate{footline}{%
+  \begin{beamercolorbox}[wd=\paperwidth,ht=4.3mm,dp=1.7mm,leftskip=8mm,rightskip=8mm]{panel}
+  \fontsize{9}{10}\selectfont
+  \makebox[24mm][l]{\textbf{Ryve}}\hfill
+  P2P Cooperative Storage Network\hfill
+  \makebox[24mm][r]{\color{Accent}\textbf{\insertframenumber{} / \inserttotalframenumber}}
+  \end{beamercolorbox}}
+
+% Reusable elements for the title page and content panels
+\newcommand{\member}[2]{%
+  \begin{tikzpicture}[baseline=(info.center)]
+    \node[rounded corners=2mm,draw=Line,fill=Panel,minimum height=16mm,
+      text width=49mm,inner xsep=4mm] (info)
+      {\large\color{Ink}\textbf{#1}\\[2pt]\small\color{Body}#2};
+    \draw[Accent,line width=2.6pt,line cap=round]
+      ([yshift=-5mm]info.west) -- ([yshift=5mm]info.west);
+  \end{tikzpicture}}
+\newenvironment{panelbox}
+  {\begin{beamercolorbox}[rounded=true,sep=1.8mm,wd=\linewidth]{panel}}
+  {\end{beamercolorbox}}
+\newcommand{\method}[2]{%
+  \begin{panelbox}\heading{#1}\vspace{1pt}#2\end{panelbox}\vspace{1mm}}
+\newcommand{\methodtitle}[1]{%
+  {\color{Accent}\fontsize{15}{17}\selectfont\bfseries #1\par}\vspace{2mm}}
+
+% Tables
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newenvironment{reviewtable}{%
+  \centering\color{Ink}\fontsize{6.65}{8.2}\selectfont
+  \setlength{\tabcolsep}{1mm}\setlength{\extrarowheight}{2.6pt}
+  \arrayrulecolor{Body}
+  \begin{tabular}{|>{\bfseries\color{Accent}}c|L{28mm}|L{20.5mm}|L{21mm}|L{20.5mm}|L{20.5mm}|}
+  \hline\rowcolor{Panel}
+  \textcolor{Ink}{No.} & \textbf{Paper (Author, Year)} & \textbf{Source} &
+  \textbf{Methodology} & \textbf{Limitations} & \textbf{Research Gap}\\\hline
+}{\end{tabular}\par}
+\newcommand{\sourceentry}[2]{%
+  \par\noindent\hangindent=8mm\hangafter=1
+  \makebox[8mm][l]{\color{Accent}\textbf{[#1]}}#2\par\vspace{2.8mm}}
+
+% Timeline grid. The horizontal unit is half a month.
+\newcommand{\months}[4]{%
+  \filldraw[fill=Panel,draw=Line] (0,0) rectangle (8,8);
+  \foreach \x in {1,...,7} \draw[Line] (\x,0)--(\x,7.3);
+  \foreach \y in {1,...,7} \draw[Body!55,dotted] (0,\y)--(8,\y);
+  \foreach \x/\monthname in {1/#1,3/#2,5/#3,7/#4}{
+    \draw[Line] (\x-1,7.3) rectangle (\x+1,8);
+    \node[Ink,font=\scriptsize\bfseries] at (\x,7.65) {\monthname};}}
+\newcommand{\taskbar}[3]{%
+  \node[anchor=east,#2,font=\scriptsize\bfseries] at (0,6.5-#1) {#3};
+  \fill[#2,rounded corners=1.4pt] (#1,6.2-#1) rectangle ++(2,.6);}
+
+% Diagram styles
+\tikzset{
+  process/.style={ellipse,draw,align=center,minimum width=19mm,minimum height=7mm},
+  flow/.style={-{Stealth[length=1.5mm]},thin},
+  module/.style={fill=Panel,draw=Line,rounded corners=2mm,align=center,
+    text width=38mm,minimum height=19mm,inner sep=1.4mm,font=\small},
+  linklabel/.style={fill=white,inner sep=1pt,font=\tiny\bfseries,text=Body}}
+\newcommand{\actor}[3]{%
+  \begin{scope}[shift={(#1,#2)}]
+    \draw (0,.34) circle (.11) (0,.23)--(0,-.10)
+       (-.16,.1)--(.16,.1) (-.16,-.29)--(0,-.10)--(.16,-.29);
+    \node[below,align=center,font=\scriptsize\bfseries] at (0,-.32) {#3};
+  \end{scope}}
+
+%----------- IMPLEMENTATION DIAGRAM DESIGN -----------
+
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, shapes.geometric}
+
+\definecolor{implTeal}{HTML}{0EA394}
+\definecolor{implDark}{HTML}{0F172A}
+\definecolor{implText}{HTML}{4A5568}
+\definecolor{implPanel}{HTML}{F1F5F9}
+\definecolor{implBorder}{HTML}{CBD5E1}
+
+\tikzset{
+    implbox/.style={
+        rectangle,
+        rounded corners=3pt,
+        draw=implBorder,
+        fill=implPanel,
+        text width=3.2cm,
+        minimum height=1.25cm,
+        align=center,
+        inner sep=5pt,
+        font=\small,
+        text=implText
+    },
+    implarrow/.style={
+        -{Stealth[length=2mm]},
+        thick,
+        draw=implTeal
+    },
+    impldecision/.style={
+        diamond,
+        aspect=2.3,
+        draw=implTeal,
+        fill=implPanel,
+        align=center,
+        font=\scriptsize,
+        inner sep=2pt
+    }
+}
+
+\newcommand{\impltitle}[1]{%
+    \textcolor{implTeal}{\textbf{#1}}%
+}
+
+%----------- TESTING TABLE DESIGN -----------
+
+\usepackage{graphicx}
+\usepackage{colortbl}
+\usepackage{array}
+
+\definecolor{testTeal}{HTML}{0EA394}
+\definecolor{testText}{HTML}{4A5568}
+\definecolor{testPanel}{HTML}{F1F5F9}
+\definecolor{testBorder}{HTML}{CBD5E1}
+
+\newcommand{\testhead}[1]{%
+    \textcolor{white}{\bfseries #1}
+}
+
+\newcommand{\testpending}{Pending}
+\newcommand{\testactual}{Not recorded}
+
+\newcommand{\testsetup}{%
+    \footnotesize
+    \color{testText}
+    \renewcommand{\arraystretch}{1.12}
+    \setlength{\tabcolsep}{4pt}
+    \arrayrulecolor{testBorder}
+}
+
+\begin{document}
+
+% Slide 01 | Title
+\begin{frame}[plain]
+  \heading{TEAM 7}
+  \vspace{1mm}
+  {\fontsize{35}{36}\selectfont\bfseries\color{Ink}\inserttitle\par}
+  {\fontsize{14}{16}\selectfont\insertsubtitle\par}
+  \vspace{3mm}
+  \centering
+  \member{Abin Raju Daniel}{SJC23CC005}\hspace{4mm}
+  \member{Ann Maria Jaison}{SJC23CC018}\par\vspace{1.4mm}
+  \member{Ashin Sabu Mathew}{SJC23CC023}\hspace{4mm}
+  \member{Goldi Babu}{SJC23CC041}\par\vspace{1.5mm}
+  \tikz\node[draw=Line,fill=Panel,rounded corners=2mm,inner sep=3.5mm]
+    {\textbf{PROJECT GUIDE:}\quad{\large\color{Ink}\textbf{Mrs. Lekshmi M.}}};
+  % Simplified globe emblem, drawn entirely in TikZ.
+  \begin{tikzpicture}[remember picture,overlay]
+    \begin{scope}[shift={([xshift=-17mm,yshift=-11mm]current page.north east)}]
+      \draw[Body!60,double] (0,0) circle (5mm);
+      \draw[Orange,line width=.7pt] (0,0) circle (4.2mm);
+      \fill[green!45!black] (0,0) circle (3mm);
+      \draw[white] (0,0) ellipse (1.5mm and 3mm) (-3mm,0)--(3mm,0)
+        (0,-3mm)--(0,3mm) (-2.5mm,1.5mm)--(2.5mm,1.5mm)
+        (-2.5mm,-1.5mm)--(2.5mm,-1.5mm);
+    \end{scope}
+  \end{tikzpicture}
+\end{frame}
+
+
+% Slide 02 | INTRODUCTION
+\topic{01}{INTRODUCTION}
+\begin{frame}[t]{What is Ryve?}
+  \vspace{4mm}
+  \begin{columns}[T,onlytextwidth]
+  \begin{column}{.718\linewidth}
+  \small
+  \begin{itemize}
+    \spacedlist
+    \item Decentralized peer-to-peer storage using idle user devices.
+    \item Files are encrypted before distribution across peers.
+    \item Redundant storage improves availability and resilience.
+    \item Storage contributors earn credits within the network.
+  \end{itemize}
+  \end{column}
+  \begin{column}{.265\linewidth}
+    \begin{panelbox}
+      \centering\heading{Ryve}\vspace{5mm}
+      \textbf{Features}\par\small
+      \begin{itemize}
+        \item P2P Network
+        \item Encryption
+        \item Redundancy
+        \item Incentives
+      \end{itemize}
+      \vspace{4mm}
+    \end{panelbox}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+% Slide 03 | PROBLEM STATEMENT
+\topic{02}{PROBLEM STATEMENT}
+\begin{frame}[t]{Why do we need Ryve?}
+  \vspace{8mm}
+  \begin{itemize}
+    \spacedlist
+    \item Centralized cloud services create single points of failure.
+    \item Subscription costs continue to increase over time.
+    \item User data remains dependent on third-party providers.
+    \item Large amounts of personal storage remain unused worldwide.
+    \item A secure, low-cost distributed alternative is required.
+  \end{itemize}
+\end{frame}
+
+% Slide 04 | LITERATURE REVIEW (1/5)
+\topic{03}{LITERATURE REVIEW (1/5)}
+\begin{frame}
+  \begin{reviewtable}
+    {[1]} &
+      ERT: Data placement based on estimated response time (Pakana et al., 2025) &
+      J. Parallel \& Distrib. Comput. &
+      ERT-based placement + Power of Two Choices for heterogeneous P2P nodes &
+      Focuses mainly on response-time optimization &
+      Does not address encryption, incentives or cooperative storage (Ryve) \\\hline
+    {[2]} &
+      Chord: A Scalable Peer-to-Peer Lookup Service (Stoica et al., 2001) &
+      ACM SIGCOMM &
+      Consistent hashing + successor-node storage + finger-table routing ($O(\log n)$) &
+      Ignores dynamic node performance and workload &
+      No consideration of real-time response time or heterogeneity \\\hline
+    {[3]} &
+      Pastry: Scalable, Decentralized Object Location (Rowstron \& Druschel, 2001) &
+      Middleware 2001 &
+      Prefix-based routing with proximity metric and consistent hashing &
+      Relies only on numerical closeness &
+      No awareness of heterogeneous capacity or current load \\\hline
+  \end{reviewtable}
+\end{frame}
+
+% Slide 05 | LITERATURE REVIEW (2/5)
+\topic{03}{LITERATURE REVIEW (2/5)}
+\begin{frame}
+  \begin{reviewtable}
+    {[4]} &
+      Kademlia: A Peer-to-Peer Information System (Maymounkov \& Mazi\`eres, 2002) &
+      IPTPS Workshop &
+      XOR-distance metric + $k$-buckets for deterministic closest-node storage &
+      Pure proximity-based placement; ignores workload &
+      No preference for less-busy or higher-performance nodes \\\hline
+    {[5]} &
+      IPFS -- Content Addressed, Versioned P2P File System (Benet, 2014) &
+      arXiv:1407.3561 &
+      Content-addressed storage; Kademlia only for provider records + Bitswap &
+      Data initially stored at publisher; follows pure Kademlia closeness &
+      No performance-aware selection for actual data blocks \\\hline
+    {[6]} &
+      Storj: A Decentralized Cloud Storage Network (Storj Labs, 2018) &
+      Storj Whitepaper &
+      Reputation-based selection (latency, throughput, uptime) + Reed-Solomon coding &
+      Requires central Satellite nodes; reputation can be outdated &
+      Central components reduce pure P2P scalability \\\hline
+  \end{reviewtable}
+\end{frame}
+
+% Slide 06 | LITERATURE REVIEW (3/5)
+\topic{03}{LITERATURE REVIEW (3/5)}
+\begin{frame}
+  \begin{reviewtable}
+    {[7]} &
+      Simple Load Balancing for Distributed Hash Tables (Byers et al., 2003) &
+      IPTPS 2003 &
+      Power-of-Two-Choices applied to DHT: select least-loaded of $d$ random nodes &
+      Requires near-global load knowledge &
+      Does not use predicted response time in a fully decentralized way \\\hline
+    {[8]} &
+      A Survey and Comparison of Peer-to-Peer Overlay Network Schemes (Lua et al., 2005) &
+      IEEE Commun. Surveys &
+      Comparative survey of structured vs unstructured overlays (Chord, Pastry, Kademlia, etc.) &
+      Pre-dates modern systems; limited heterogeneity discussion &
+      Highlights need for better load-aware placement in structured overlays \\\hline
+    {[9]} &
+      P2P-SFS: Secured Peer-to-Peer File Sharing with End-to-End Encryption (Jindal et al., 2026) &
+      IEEE &
+      Secured P2P file sharing platform with strong end-to-end encryption and user authentication &
+      Primarily focuses on security layer; limited discussion on incentives &
+      Does not address cooperative credit system or performance-aware placement \\\hline
+  \end{reviewtable}
+\end{frame}
+
+% Slide 07 | LITERATURE REVIEW (4/5)
+\topic{03}{LITERATURE REVIEW (4/5)}
+\begin{frame}
+  \begin{reviewtable}
+    {[10]} &
+      An End-to-End Encrypted Peer-to-Peer Chat System with Self-Sovereign Identity (Rahat et al., 2024) &
+      IEEE &
+      E2EE P2P chat system using Self-Sovereign Identity without central provider &
+      Focused on messaging; does not handle large file storage &
+      Lacks storage incentives, erasure coding and cooperative sharing \\\hline
+    {[11]} &
+      Peer to Peer Communication using Web Sockets and WebRTC (Sharma et al., 2024) &
+      IEEE &
+      Real-time P2P communication using WebSockets + WebRTC &
+      Designed for real-time media; not for persistent storage &
+      Does not address data placement, load balancing or incentives \\\hline
+    {[12]} &
+      A Study on Connectivity Evaluation Among Peer Groups in Pure P2P Networks (Naito et al., 2023) &
+      IEEE &
+      Evaluates connectivity among peer groups in pure P2P networks &
+      Focuses on connectivity metrics rather than storage &
+      Does not consider encryption, incentives or performance-aware storage \\\hline
+  \end{reviewtable}
+\end{frame}
+
+% Slide 08 | LITERATURE REVIEW (5/5)
+\topic{03}{LITERATURE REVIEW (5/5)}
+\begin{frame}
+  \begin{reviewtable}
+    {[13]} &
+      Hydra: A Scalable Decentralized P2P Storage Federation for Large Scientific Datasets (Presley et al., 2024) &
+      IEEE (ICNC) &
+      Pure P2P decentralized storage federation with automatic replication and no central controller &
+      Primarily for scientific datasets; limited focus on incentives &
+      Does not address cooperative credit system or client-side encryption \\\hline
+    {[14]} &
+      Space and Cost-Efficient Reed-Solomon Code based Distributed Storage for IPFS (Shin et al., 2023) &
+      IEEE &
+      Applies Reed-Solomon erasure coding on IPFS to improve availability and reduce cost &
+      Focuses only on coding efficiency; no node selection or incentives &
+      Lacks performance-aware placement and cooperative storage management \\\hline
+  \end{reviewtable}
+\end{frame}
+
+% Slide 09 | RESEARCH GAP
+\topic{04}{RESEARCH GAP}
+\begin{frame}
+  \centering\small
+  \setlength{\extrarowheight}{5pt}
+  \arrayrulecolor{Body}
+  \begin{tabular}{|>{\color{Accent}\bfseries}L{28mm}|L{39mm}|L{44mm}|}
+    \hline\rowcolor{Accent}
+    \textcolor{white}{Research Gap} & \textcolor{white}{\textbf{Existing Limitation}} &
+    \textcolor{white}{\textbf{Ryve's Approach}} \\\hline
+    Load-aware placement &
+      Routing can favor nearby peers over faster or less-loaded ones. &
+      Distributes chunks and rebalances as peers join. \\\hline
+    Decentralized coordination &
+      Central coordinators can bottleneck or become single points of failure. &
+      Peers discover and connect directly without a central data coordinator. \\\hline
+    Storage-layer privacy &
+      Storage peers may receive data without storage-layer encryption. &
+      Encrypts files locally before splitting and distributing chunks. \\\hline
+    Resilience and capacity &
+      Replication uses extra space; offline peers can reduce availability. &
+      Erasure coding enables recovery; integrity checks and quotas protect storage. \\\hline
+  \end{tabular}
+\end{frame}
+
+% Slide 10 | SCOPE OF THE PROJECT
+\topic{05}{SCOPE OF THE PROJECT}
+\begin{frame}[t]{Who can use Ryve?}
+  \vspace{7mm}
+  \begin{itemize}
+    \spacedlist
+    \item Small, trusted groups can pool spare disk space on their computers.
+    \item Each member sets a storage limit and keeps space for personal files.
+    \item The owner's device encrypts files before sharing fragments with peers.
+    \item Owners keep the keys and file details they need for recovery.
+    \item The first prototype targets desktop computers in a controlled network.
+  \end{itemize}
+\end{frame}
+
+% Slide 11 | NOVELTY OF THE PROJECT
+\topic{06}{NOVELTY OF THE PROJECT}
+\begin{frame}[t]{What makes Ryve different?}
+  \vspace{7mm}
+  \begin{itemize}
+    \spacedlist
+    \item Ryve combines file recovery with storage limits set by each member.
+    \item The number of active peers guides how much redundancy Ryve adds.
+    \item Each device checks its quota before accepting a fragment.
+    \item The owner tracks fragments without a central file directory.
+    \item Peers can share disk space without a blockchain or public marketplace.
+  \end{itemize}
+\end{frame}
+
+% Slide 12 | FEASIBILITY
+\topic{07}{FEASIBILITY}
+\begin{frame}
+  \begin{columns}[c,onlytextwidth]
+  \begin{column}{.311\linewidth}\begin{panelbox}
+    \heading{Economic}\small
+  \begin{itemize}
+    \spacedlist
+    \item Uses existing idle storage devices.
+    \item Reduces dependence on expensive cloud infrastructure.
+    \item Supports cooperative credit-based sharing model.
+    \item Can be built using open-source technologies.
+  \end{itemize}
+  \end{panelbox}\end{column}
+  \begin{column}{.311\linewidth}\begin{panelbox}
+    \heading{Technical}\small
+  \begin{itemize}
+    \spacedlist
+    \item Built on proven P2P networking concepts.
+    \item Uses XSalsa20-Poly1305 to protect file data.
+    \item Uses erasure coding for redundancy.
+    \item Feasible within academic project timeline.
+  \end{itemize}
+  \end{panelbox}\end{column}
+  \begin{column}{.311\linewidth}\begin{panelbox}
+    \heading{Operational}\small
+  \begin{itemize}
+    \spacedlist
+    \item Easy for users to contribute idle storage.
+    \item Minimal maintenance required from users.
+    \item Compatible with common devices and networks.
+  \end{itemize}
+  \end{panelbox}\end{column}
+  \end{columns}
+\end{frame}
+
+% Slide 13 | SUSTAINABLE DEVELOPMENT GOALS
+\topic{08}{SUSTAINABLE DEVELOPMENT GOALS}
+
+\begin{frame}[t]{How Ryve aligns with the SDGs}
+    \vspace{2mm}
+    \small
+
+    \heading{SDG 9\quad Industry, Innovation and Infrastructure}
+    Ryve aims to improve infrastructure utilisation by pooling 
+    unused storage. Evaluate usable storage capacity (TB), 
+    spare storage utilisation, retrieval success rate and 
+    performance as nodes join or leave the network.\par
+
+    \vspace{4mm}
+
+    \heading{SDG 12\quad Responsible Consumption and Production}
+    Ryve promotes resource conservation by reusing existing 
+    storage devices. Measure the number and capacity of additional 
+    drives avoided or deferred, their expected service life and 
+    evidence-based reductions in electronic waste.\par
+
+    \vspace{4mm}
+
+    \heading{SDG 8\quad Decent Work and Economic Growth}
+    Ryve aims to improve economic productivity through cost-efficient 
+    storage. Compare the total cost per usable TB-year with 
+    conventional storage solutions, including software, maintenance, 
+    network, energy and redundancy costs at equivalent service levels.\par
+
+    \vspace{4mm}
+\end{frame}
+
+% Slide 14 | METHODOLOGY (1/3)
+\topic{09}{METHODOLOGY (1/3)}
+\begin{frame}
+  \methodtitle{Networks, Privacy \& Peer Transfer}\small
+  \method{1. Multi-Network Concurrency}
+    {Every network remains active in the background, allowing users to create, join and switch between multiple networks.}
+  \method{2. Public and Private Files}
+    {Public file details are shared with the network, while private file details remain in the owner's vault. Stored chunks stay encrypted.}
+  \method{3. Encrypted Peer Transfer}
+    {Peers discover one another automatically and exchange file chunks through protected direct connections.}
+\end{frame}
+
+% Slide 15 | METHODOLOGY (2/3)
+\topic{09}{METHODOLOGY (2/3)}
+\begin{frame}
+  \methodtitle{Resilience, Rebalancing \& Recovery}\small
+  \method{4. Adaptive Erasure Coding}
+    {The balance of data and recovery chunks changes with the number of active peers, giving smaller networks additional protection.}
+  \method{5. Automatic Peer Rebalancing}
+    {When a new peer joins, chunks are redistributed so storage remains balanced across the available devices.}
+  \method{6. Integrity and File Recovery}
+    {Stored chunks are checked for damage, and the original file can be rebuilt even when some participating peers are unavailable.}
+\end{frame}
+
+% Slide 16 | METHODOLOGY (3/3)
+\topic{09}{METHODOLOGY (3/3)}
+\begin{frame}
+  \methodtitle{Storage Management, Security \& Safe Cleanup}\small
+  \method{1. Controlled Storage Use}
+    {Each peer contributes a limited amount of storage. Ryve assigns only the chunks that fit within this limit, preventing excessive disk usage.}
+  \method{2. Encrypted Chunk Storage}
+    {Files are divided and encrypted before leaving the owner's device. Other peers store unreadable chunks and cannot view the original file.}
+  \method{3. Safe Transfer \& Cleanup}
+    {When a chunk is moved, the sender keeps its copy until the receiving peer confirms a complete transfer. The old copy is then removed to save space without risking data loss.}
+\end{frame}
+
+% Slide 17 | SYSTEM DESIGN -- CORE MODULES
+\topic{10}{SYSTEM DESIGN -- CORE MODULES}
+\begin{frame}
+  \centering
+  \hyphenpenalty=10000
+  \begin{tikzpicture}[x=47mm,y=34mm,>=Stealth]
+    \node[module] (account) at (0,1)
+      {\textcolor{Accent}{\textbf{1. User Account \& Security}}\\[4pt]
+       Recovery phrase and local file encryption};
+    \node[module] (network) at (1,1)
+      {\textcolor{Accent}{\textbf{2. Network Connection}}\\[4pt]
+       Invite links and direct connection between friends};
+    \node[module] (file) at (2,1)
+      {\textcolor{Accent}{\textbf{3. File Processing}}\\[4pt]
+       Split files into smaller chunks};
+    \node[module] (backup) at (2,0)
+      {\textcolor{Accent}{\textbf{4. Backup \& Protection}}\\[4pt]
+       Add recovery pieces for unavailable peers};
+    \node[module] (share) at (1,0)
+      {\textcolor{Accent}{\textbf{5. File Distribution}}\\[4pt]
+       Spread encrypted pieces across computers of the network};
+    \node[module] (clean) at (0,0)
+      {\textcolor{Accent}{\textbf{6. Smart Cleanup}}\\[4pt]
+       Remove duplicates after delivery confirmation};
+    \draw[Accent,->] (account) -- node[linklabel,above=10mm] {CONNECT} (network);
+    \draw[Accent,->] (network) -- node[linklabel,above=10mm] {UPLOAD} (file);
+    \draw[Accent,->] (file) -- node[linklabel,right] {PROTECT} (backup);
+    \draw[Accent,->] (backup) -- node[linklabel,below=12mm] {DISTRIBUTE} (share);
+    \draw[Accent,->] (share) -- node[linklabel,below=12mm] {CONFIRM \& CLEAN} (clean);
+  \end{tikzpicture}
+
+\end{frame}
+
+% Slide 18 | DFD LEVEL 0
+\topic{11}{DFD LEVEL 0}
+\begin{frame}
+  \begin{panelbox}
+  \centering\color{black}
+  \begin{tikzpicture}[thick,>=Stealth]
+    \node[draw,minimum width=36mm,minimum height=15mm,font=\LARGE] (user) {User};
+    \node[draw,circle,minimum size=43mm,right=26mm of user,font=\LARGE] (system) {PeerDrive};
+    \draw[->] ([yshift=3mm]user.east) -- node[above]{Request} ([yshift=3mm]system.west);
+    \draw[<-] ([yshift=-3mm]user.east) -- node[below]{Response} ([yshift=-3mm]system.west);
+  \end{tikzpicture}
+  \end{panelbox}
+
+\end{frame}
+
+% Slide 19 | DFD LEVEL 1
+\topic{12}{DFD LEVEL 1}
+\begin{frame}
+  \begin{panelbox}
+  \centering\color{black}
+  \begin{tikzpicture}[font=\scriptsize]
+    \fill[white] (-.8,-2.85) rectangle (8.9,2.85);
+    \node[draw,minimum width=11mm] (user) at (0,0) {User};
+    \node[process] (create) at (2.9,2.2) {1.1 Create\\Network};
+    \node[process] (join) at (2.9,.73) {1.2 Join\\Network};
+    \node[process] (upload) at (2.9,-.73) {1.3 Upload\\Files};
+    \node[process] (view) at (2.9,-2.2) {1.4 Retrieve/\\View Files};
+    \draw (8.6,.42)--(4.95,.42)--(4.95,-.42)--(8.6,-.42);
+    \node at (6.8,0) {Peer's Local Storage};
+    \foreach \target in {create,join,upload,view}
+      \draw[flow] (user.east) -- node[sloped,above,font=\tiny,inner sep=1pt]
+        {user request} (\target.west);
+    \draw[flow] (upload.east) -- node[above,sloped,font=\tiny]{transfer} (4.95,0);
+    \draw[flow] (4.95,-.42) -- node[below,sloped,font=\tiny]{response} (view.east);
+  \end{tikzpicture}
+  \end{panelbox}
+
+\end{frame}
+
+% Slide 20 | USE-CASE DIAGRAM
+\topic{13}{USE-CASE DIAGRAM}
+\begin{frame}
+  \begin{panelbox}
+  \centering\color{black}
+  \begin{tikzpicture}[font=\tiny]
+    \fill[white] (-3.9,-2.9) rectangle (4.4,2.9);
+    \draw (-1.8,-2.8) rectangle (1.8,2.8);
+    \actor{-3.25}{.4}{User}
+    \actor{3.55}{.3}{Storage\\Peer}
+    \node[process] (create) at (0,2.12) {Create Network\\(Public / Private)};
+    \node[process] (join) at (0,1.06) {Join Network};
+    \node[process] (upload) at (0,0) {Upload File\\(Private / Public)};
+    \node[process] (view) at (0,-1.06) {View My Files\\(Private \& Public)};
+    \node[process] (store) at (0,-2.12) {Store Received\\Fragments};
+    \foreach \target in {create,join,upload,view}
+      \draw (-2.95,.4)--(\target.west);
+    \draw (join.east)--(3.22,.3)--(store.east);
+  \end{tikzpicture}
+  \end{panelbox}
+
+\end{frame}
+
+% Slide 21 | PROJECT TIMELINE -- PHASE 1
+\topic{14}{PROJECT TIMELINE -- PHASE 1}
+\begin{frame}
+  \centering
+  \begin{tikzpicture}[x=11.4mm,y=4.75mm]
+    \months{July}{August}{September}{October}
+    \taskbar{0}{Accent}{Requirements \& Design}
+    \taskbar{1}{Blue}{Network \& Onboarding}
+    \taskbar{2}{Purple}{Storage Quotas}
+    \taskbar{3}{Orange}{Chunking \& Transfer}
+    \taskbar{4}{Accent}{Encryption \& Access}
+    \taskbar{5}{Blue}{File Management}
+    \taskbar{6}{Purple}{Erasure Coding}
+  \end{tikzpicture}
+\end{frame}
+
+% Slide 22 | PROJECT TIMELINE -- PHASE 2
+\topic{14}{PROJECT TIMELINE -- PHASE 2}
+\begin{frame}
+  \centering
+  \begin{tikzpicture}[x=11.4mm,y=4.75mm]
+    \months{November}{December}{January}{February}
+    \taskbar{0}{Accent}{Public Network}
+    \taskbar{1}{Blue}{File Sharing}
+    \taskbar{2}{Purple}{Smart Peer Distribution}
+    \taskbar{3}{Orange}{P2P Chat}
+    \taskbar{4}{Accent}{Secure Messaging}
+    \taskbar{5}{Blue}{Integration \& Testing}
+    \taskbar{6}{Purple}{Optimization \& Deployment}
+  \end{tikzpicture}
+\end{frame}
+
+% Slide 23 | WORKLOAD DISTRIBUTION
+\topic{15}{WORKLOAD DISTRIBUTION}
+\begin{frame}
+  \centering
+  \renewcommand{\arraystretch}{1.5}
+  \arrayrulecolor{Body}
+  \begin{tabular}{|>{\bfseries}L{39mm}|L{76mm}|}
+    \hline\rowcolor{Accent}
+    \textcolor{white}{Name} & \textcolor{white}{\textbf{Work Completed}} \\\hline
+    Abin Raju Daniel & Desktop application design and development \\\hline
+    Ann Maria Jaison & User authentication and account management \\\hline
+    Ashin Sabu Mathew & P2P node discovery and DHT implementation \\\hline
+    Goldi Babu & File chunking and peer-to-peer transfer \\\hline
+  \end{tabular}
+\end{frame}
+
+% Slide 24 | CODING AND IMPLEMENTATION (1/5)
+\topic{16}{CODING AND IMPLEMENTATION (1/5)}
+\begin{frame}[t]{User Account, Security and Access Control}
+    \vfill
+    \centering
+    \resizebox{0.96\textwidth}{!}{%
+    \begin{tikzpicture}[node distance=0.8cm]
+        \node[implbox] (account) {
+            \impltitle{Account Creation}\\[3pt]
+            Electron desktop interface
+        };
+        \node[implbox, right=of account] (recovery) {
+            \impltitle{Recovery Phrase}\\[3pt]
+            Cryptographic identity generation
+        };
+        \node[implbox, right=of recovery] (keys) {
+            \impltitle{Key Management}\\[3pt]
+            Generate or restore cryptographic keys
+        };
+        \node[implbox, below=1.1cm of keys] (vault) {
+            \impltitle{Local Vault}\\[3pt]
+            Store identity, keys and private metadata
+        };
+        \node[implbox, left=of vault] (permission) {
+            \impltitle{Access Control}\\[3pt]
+            Public and private file visibility
+        };
+        \node[implbox, left=of permission] (access) {
+            \impltitle{Secure File Access}\\[3pt]
+            Permission and key validation
+        };
+        \draw[implarrow] (account) -- (recovery);
+        \draw[implarrow] (recovery) -- (keys);
+        \draw[implarrow] (keys) -- (vault);
+        \draw[implarrow] (vault) -- (permission);
+        \draw[implarrow] (permission) -- (access);
+    \end{tikzpicture}%
+    }
+    \vspace{3mm}
+    {\scriptsize\textcolor{implText}{
+        Figure 1: Account management and access control
+    }}
+    \vspace{3mm}
+    \small
+    \raggedright
+    The account module manages cryptographic identity and recovery
+    information locally. Public file metadata is shared within the
+    network, while private metadata remains in the owner's vault.
+    Access to encrypted content requires the appropriate
+    cryptographic key.
+    \vfill
+\end{frame}
+
+
+% Slide 25 | CODING AND IMPLEMENTATION (2/5)
+
+\topic{16}{CODING AND IMPLEMENTATION (2/5)}
+\begin{frame}[t]{Network Connections and Peer Discovery}
+    \vfill
+    \centering
+    \resizebox{0.96\textwidth}{!}{%
+    \begin{tikzpicture}[node distance=0.8cm]
+        \node[implbox] (network) {
+            \impltitle{Create or Join Network}\\[3pt]
+            Network identifier and invitation link
+        };
+        \node[implbox, right=of network] (runtime) {
+            \impltitle{Network Runtime}\\[3pt]
+            Bare runtime and Hyperswarm
+        };
+        \node[implbox, right=of runtime] (discovery) {
+            \impltitle{Peer Discovery}\\[3pt]
+            Distributed Hash Table (DHT)
+        };
+        \node[implbox, below=1.1cm of discovery] (connection) {
+            \impltitle{Peer Connection}\\[3pt]
+            Protected direct communication
+        };
+        \node[implbox, left=of connection] (management) {
+            \impltitle{Peer Management}\\[3pt]
+            Track connection and disconnection events
+        };
+        \node[implbox, left=of management] (transfer) {
+            \impltitle{Data Exchange}\\[3pt]
+            Exchange metadata and file fragments
+        };
+        \draw[implarrow] (network) -- (runtime);
+        \draw[implarrow] (runtime) -- (discovery);
+        \draw[implarrow] (discovery) -- (connection);
+        \draw[implarrow] (connection) -- (management);
+        \draw[implarrow] (management) -- (transfer);
+    \end{tikzpicture}%
+    }
+    \vspace{3mm}
+    {\scriptsize\textcolor{implText}{
+        Figure 2: Decentralised peer discovery and connection
+    }}
+    \vspace{3mm}
+    \small
+    \raggedright
+    Hyperswarm operates within the Bare runtime to discover peers
+    through a distributed hash table and establish direct connections.
+    Connection events maintain the active peer information required
+    for distributed storage and file transfer.
+    \vfill
+\end{frame}
+
+% Slide 24 | CODING AND IMPLEMENTATION (3/5)
+\topic{16}{CODING AND IMPLEMENTATION (3/5)}
+\begin{frame}[t]{File Encryption and Chunking}
+    \vfill
+    \centering
+    \resizebox{0.90\textwidth}{!}{%
+    \begin{tikzpicture}[node distance=0.7cm]
+        \node[implbox] (file) {
+            \impltitle{Original File}\\[3pt]
+            Read local file data
+        };
+        \node[implbox, right=of file] (encrypt) {
+            \impltitle{Client-Side Encryption}\\[3pt]
+            XSalsa20-Poly1305
+        };
+        \node[implbox, right=of encrypt] (chunk) {
+            \impltitle{File Chunking}\\[3pt]
+            TypeScript block processing
+        };
+        \node[
+            implbox,
+            below=0.8cm of encrypt,
+            text width=4cm
+        ] (encode) {
+            \impltitle{Erasure Coding}\\[3pt]
+            Reed-Solomon encoding
+        };
+        \node[
+            implbox,
+            text width=2cm,
+            minimum height=0.8cm,
+            below=0.8cm of encode,
+            xshift=-4.2cm
+        ] (d1) {
+            \impltitle{Data 1}
+        };
+        \node[
+            implbox,
+            text width=2cm,
+            minimum height=0.8cm,
+            right=0.4cm of d1
+        ] (d2) {
+            \impltitle{Data 2}
+        };
+        \node[
+            implbox,
+            text width=2cm,
+            minimum height=0.8cm,
+            right=0.4cm of d2
+        ] (p1) {
+            \impltitle{Parity 1}
+        };
+        \node[
+            implbox,
+            text width=2cm,
+            minimum height=0.8cm,
+            right=0.4cm of p1
+        ] (p2) {
+            \impltitle{Parity 2}
+        };
+        \draw[implarrow] (file) -- (encrypt);
+        \draw[implarrow] (encrypt) -- (chunk);
+        \draw[implarrow] (chunk.south) |- (encode.east);
+        \draw[implarrow] (encode.south) -- ++(0,-0.3)
+            -| (d1.north);
+        \draw[implarrow] (encode.south) -- ++(0,-0.3)
+            -| (d2.north);
+        \draw[implarrow] (encode.south) -- ++(0,-0.3)
+            -| (p1.north);
+        \draw[implarrow] (encode.south) -- ++(0,-0.3)
+            -| (p2.north);
+    \end{tikzpicture}%
+    }
+    \vspace{2mm}
+    {\scriptsize\textcolor{implText}{
+        Figure 3: Encryption and baseline 2+2 erasure coding
+    }}
+    \vspace{2mm}
+    \small
+    \raggedright
+    File data is encrypted locally using XSalsa20-Poly1305.
+    The TypeScript processing engine divides the encrypted data
+    into blocks and applies Reed-Solomon erasure coding.
+    The baseline configuration generates two data fragments
+    and two parity fragments for each block.
+    \vfill
+\end{frame}
+
+% Slide 27 | CODING AND IMPLEMENTATION (4/5)
+\topic{16}{CODING AND IMPLEMENTATION (4/5)}
+\begin{frame}[t]{Distributed Storage and Peer Allocation}
+    \vfill
+    \centering
+    \resizebox{0.90\textwidth}{!}{%
+    \begin{tikzpicture}[node distance=0.7cm]
+        \node[implbox] (fragments) {
+            \impltitle{Encrypted Fragments}\\[3pt]
+            Generate BLAKE2b integrity hashes
+        };
+        \node[implbox, right=of fragments] (selection) {
+            \impltitle{Peer Selection}\\[3pt]
+            Identify connected storage peers
+        };
+        \node[implbox, right=of selection] (quota) {
+            \impltitle{Quota Validation}\\[3pt]
+            Check allocated storage capacity
+        };
+        \node[implbox, below=0.8cm of selection] (transfer) {
+            \impltitle{Fragment Distribution}\\[3pt]
+            Direct peer-to-peer transfer
+        };
+        \node[
+            implbox,
+            below=0.8cm of transfer,
+            xshift=-4cm
+        ] (peer1) {
+            \impltitle{Peer A}\\[3pt]
+            Local fragment storage
+        };
+        \node[
+            implbox,
+            below=0.8cm of transfer
+        ] (peer2) {
+            \impltitle{Peer B}\\[3pt]
+            Local fragment storage
+        };
+        \node[
+            implbox,
+            below=0.8cm of transfer,
+            xshift=4cm
+        ] (peer3) {
+            \impltitle{Peer C}\\[3pt]
+            Local fragment storage
+        };
+        \draw[implarrow] (fragments) -- (selection);
+        \draw[implarrow] (selection) -- (quota);
+        \draw[implarrow] (quota.south) |- (transfer.east);
+        \draw[implarrow] (transfer.south) -- ++(0,-0.3)
+            -| (peer1.north);
+        \draw[implarrow] (transfer.south) -- (peer2.north);
+        \draw[implarrow] (transfer.south) -- ++(0,-0.3)
+            -| (peer3.north);
+    \end{tikzpicture}%
+    }
+    \vspace{2mm}
+    {\scriptsize\textcolor{implText}{
+        Figure 4: Quota-aware distributed fragment storage
+    }}
+    \vspace{2mm}
+    \small
+    \raggedright
+    Encrypted fragments are assigned to available peers according
+    to connectivity and storage limits. Fragment location metadata
+    is maintained for retrieval. During rebalancing, the original
+    fragment is retained until successful transfer is confirmed,
+    preventing premature data removal.
+    \vfill
+
+\end{frame}
+
+% Slide 28 | CODING AND IMPLEMENTATION (5/5)
+\topic{16}{CODING AND IMPLEMENTATION (5/5)}
+\begin{frame}[t]{File Retrieval and Reconstruction}
+    \vfill
+    \centering
+    \resizebox{0.90\textwidth}{!}{%
+    \begin{tikzpicture}[node distance=0.7cm]
+        \node[implbox] (request) {
+            \impltitle{Retrieval Request}\\[3pt]
+            Read file and fragment metadata
+        };
+        \node[implbox, right=of request] (download) {
+            \impltitle{Fragment Download}\\[3pt]
+            Retrieve fragments from peers
+        };
+        \node[implbox, right=of download] (verify) {
+            \impltitle{Integrity Verification}\\[3pt]
+            Compare BLAKE2b hashes
+        };
+        \node[
+            impldecision,
+            below=0.8cm of verify
+        ] (check) {
+            Sufficient valid\\fragments?
+        };
+        \node[
+            implbox,
+            left=1cm of check
+        ] (decode) {
+            \impltitle{Reconstruction}\\[3pt]
+            Reed-Solomon decoding
+        };
+        \node[implbox, left=of decode] (decrypt) {
+            \impltitle{File Decryption}\\[3pt]
+            XSalsa20-Poly1305
+        };
+        \node[
+            implbox,
+            below=0.8cm of decrypt
+        ] (restore) {
+            \impltitle{Original File}\\[3pt]
+            Restore verified file data
+        };
+        \node[
+            implbox,
+            below=0.8cm of check
+        ] (failure) {
+            \impltitle{Recovery Failure}\\[3pt]
+            Report insufficient fragments
+        };
+        \draw[implarrow] (request) -- (download);
+        \draw[implarrow] (download) -- (verify);
+        \draw[implarrow] (verify) -- (check);
+        \draw[implarrow] (check) --
+            node[above, font=\scriptsize]{Yes}
+            (decode);
+        \draw[implarrow] (decode) -- (decrypt);
+        \draw[implarrow] (decrypt) -- (restore);
+        \draw[implarrow] (check) --
+            node[right, font=\scriptsize]{No}
+            (failure);
+    \end{tikzpicture}%
+    }
+    \vspace{2mm}
+    {\scriptsize\textcolor{implText}{
+        Figure 5: File retrieval and reconstruction workflow
+    }}
+    \vspace{2mm}
+    \small
+    \raggedright
+    Available fragments are retrieved from storage peers and
+    verified using BLAKE2b hashes. Reed-Solomon decoding
+    reconstructs missing data when sufficient valid fragments
+    are available. Authenticated decryption restores the
+    original file using the appropriate cryptographic key.
+    \vfill
+\end{frame}
+
+% Slide 29 | TESTING AND VALIDATION (1/3) 
+\topic{17}{TESTING AND VALIDATION (1/3)}
+\begin{frame}[t]{Integration Testing}
+    \vfill
+    \centering
+    \testsetup
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{|p{3.2cm}|p{4.0cm}|p{4.5cm}|p{1.8cm}|p{1.4cm}|}
+    \hline
+    \rowcolor{testTeal}
+    \testhead{Modules Integrated} &
+    \testhead{Test Scenario} &
+    \testhead{Expected Result} &
+    \testhead{Actual Result} &
+    \testhead{Status} \\ \hline
+
+    \rowcolor{testPanel}
+    Account + Access Control &
+    Restore identity using recovery phrase and request a private file. &
+    Correct identity and key permit authorised access. &
+    \testactual & \testpending \\ \hline
+
+    Network + Distributed Storage &
+    Join a network and transfer a fragment to a connected peer. &
+    Peer is discovered and confirms successful storage. &
+    \testactual & \testpending \\ \hline
+
+    \rowcolor{testPanel}
+    Encryption + Chunking &
+    Encrypt a file and generate baseline 2+2 fragments. &
+    Four fragments generated per block without exposing plaintext. &
+    \testactual & \testpending \\ \hline
+
+    Storage + Quota Validation &
+    Transfer a fragment exceeding the receiving peer's quota. &
+    Transfer rejected without exceeding storage quota. &
+    \testactual & \testpending \\ \hline
+
+    \rowcolor{testPanel}
+    Peer Transfer + Integrity Check &
+    Transfer valid and modified fragments with the original hash. &
+    Valid fragment accepted; modified fragment rejected. &
+    \testactual & \testpending \\ \hline
+
+    Retrieval + Reconstruction &
+    Retrieve two valid fragments per block and decrypt. &
+    Original file reconstructed byte for byte. &
+    \testactual & \testpending \\ \hline
+
+    \end{tabular}%
+    }
+    \vfill
+\end{frame}
+
+% Slide 30 | TESTING AND VALIDATION (2/3) 
+\topic{17}{TESTING AND VALIDATION (2/3)}
+\begin{frame}[t]{Unit Testing}
+    \vfill
+    \centering
+    \testsetup
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{|p{3.0cm}|p{2.8cm}|p{3.0cm}|p{3.8cm}|p{1.8cm}|p{1.4cm}|}
+    \hline
+    \rowcolor{testTeal}
+    \testhead{Module / Function} &
+    \testhead{Test Case} &
+    \testhead{Test Input} &
+    \testhead{Expected Result} &
+    \testhead{Actual Result} &
+    \testhead{Status} \\ \hline
+
+    \rowcolor{testPanel}
+    Identity Recovery &
+    Restore identity &
+    Valid recovery phrase &
+    Original identity restored. &
+    \testactual & \testpending \\ \hline
+
+    Peer Management &
+    Update active peers &
+    Connect and disconnect events &
+    Peer list reflects current connections. &
+    \testactual & \testpending \\ \hline
+
+    \rowcolor{testPanel}
+    XSalsa20-Poly1305 &
+    Authentication failure &
+    Modified ciphertext &
+    Decryption fails authentication. &
+    \testactual & \testpending \\ \hline
+
+    Reed-Solomon &
+    Block reconstruction &
+    Two valid fragments out of four &
+    Original block recovered. &
+    \testactual & \testpending \\ \hline
+
+    \rowcolor{testPanel}
+    Storage Quota &
+    Boundary validation &
+    9, 10 and 11 MB writes; 10 MB remaining &
+    Accept 9 and 10 MB; reject 11 MB in independent tests. &
+    \testactual & \testpending \\ \hline
+
+    BLAKE2b &
+    Integrity validation &
+    Modified fragment and original hash &
+    Hash mismatch detected. &
+    \testactual & \testpending \\ \hline
+
+    \rowcolor{testPanel}
+    Access Control &
+    Private file access &
+    Unauthorised identity or missing key &
+    Private content is not disclosed. &
+    \testactual & \testpending \\ \hline
+    \end{tabular}%
+    }
+    \vfill
+\end{frame}
+
+
+% Slide 31 | TESTING AND VALIDATION (3/3) 
+\topic{17}{TESTING AND VALIDATION (3/3)}
+\begin{frame}[t]{System Testing}
+    \vfill
+    \centering
+    \testsetup
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{|p{2.8cm}|p{5.0cm}|p{4.7cm}|p{1.8cm}|p{1.4cm}|}
+    \hline
+    \rowcolor{testTeal}
+    \testhead{Testing Type} &
+    \testhead{Test Scenario} &
+    \testhead{Expected Result} &
+    \testhead{Actual Result} &
+    \testhead{Status} \\ \hline
+
+    \rowcolor{testPanel}
+    End-to-End &
+    Create account, join network, upload and retrieve a file. &
+    Retrieved file matches the original byte for byte. &
+    \testactual & \testpending \\ \hline
+
+    Security &
+    Attempt to retrieve a private file without its key and inspect stored fragments. &
+    Plaintext is not disclosed to unauthorised peers. &
+    \testactual & \testpending \\ \hline
+
+    \rowcolor{testPanel}
+    Performance &
+    Upload and retrieve different file sizes with varying peer counts. &
+    Record throughput and latency; compare against agreed targets. &
+    \testactual & \testpending \\ \hline
+
+    Reliability &
+    Add a peer and trigger fragment rebalancing. &
+    Storage limits respected and files remain retrievable. &
+    \testactual & \testpending \\ \hline
+
+    \rowcolor{testPanel}
+    Failure Recovery &
+    Reduce available fragments to two per block, then repeat with only one. &
+    Recovery succeeds with two; controlled failure with one. &
+    \testactual & \testpending \\ \hline
+
+    Storage Management &
+    Interrupt fragment transfer during rebalancing. &
+    Existing fragment retained until successful transfer is confirmed. &
+    \testactual & \testpending \\ \hline
+    \end{tabular}%
+    }
+    \vfill
+\end{frame}
+
+% Slide 32 | EXPECTED RESULTS AND ANALYSIS (1/3)
+\topic{18}{EXPECTED RESULTS AND ANALYSIS (1/3)}
+\begin{frame}[t]{Integration-Level Results}
+    \vfill
+    \centering
+    \testsetup
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{|p{3.5cm}|p{5.5cm}|p{6.0cm}|}
+    \hline
+    \rowcolor{testTeal}
+    \testhead{Modules Integrated} &
+    \testhead{Expected Result} &
+    \testhead{Analysis} \\ \hline
+
+    \rowcolor{testPanel}
+    Account + Access Control &
+    Secure identity-based file access. &
+    Ensures controlled access and protects
+    user privacy. \\ \hline
+
+    Network + Distributed Storage &
+    Successful peer discovery and fragment transfer. &
+    Enables decentralised storage without
+    a central storage server. \\ \hline
+
+    \rowcolor{testPanel}
+    Encryption + Chunking &
+    Generation of encrypted data and parity fragments. &
+    Provides data confidentiality and
+    redundancy. \\ \hline
+
+    Storage + Quota Validation &
+    Fragment distribution within allocated capacity. &
+    Supports efficient utilisation of
+    available storage resources. \\ \hline
+
+    \rowcolor{testPanel}
+    Transfer + Integrity Check &
+    Acceptance of valid fragments and rejection
+    of corrupted fragments. &
+    Preserves data integrity during
+    peer-to-peer communication. \\ \hline
+
+    Retrieval + Reconstruction &
+    Successful recovery of the original file
+    from valid fragments. &
+    Supports reliable file retrieval
+    and recovery. \\ \hline
+
+    \end{tabular}%
+    }
+    \vfill
+\end{frame}
+
+
+% Slide 33 | EXPECTED RESULTS AND ANALYSIS (2/3)
+\topic{18}{EXPECTED RESULTS AND ANALYSIS (2/3)}
+\begin{frame}[t]{Unit-Level Results}
+    \vfill
+    \centering
+    \testsetup
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{|p{3.5cm}|p{5.5cm}|p{6.0cm}|}
+    \hline
+    \rowcolor{testTeal}
+    \testhead{Module / Algorithm} &
+    \testhead{Expected Result} &
+    \testhead{Analysis} \\ \hline
+
+    \rowcolor{testPanel}
+    Identity Recovery &
+    Restoration of the original cryptographic
+    identity using the recovery phrase. &
+    Supports secure account recovery
+    and identity continuity. \\ \hline
+
+    Peer Management &
+    Accurate tracking of connected and
+    disconnected peers. &
+    Supports dynamic network participation
+    and peer selection. \\ \hline
+
+    \rowcolor{testPanel}
+    XSalsa20-Poly1305 &
+    Successful authenticated encryption
+    and decryption of file data. &
+    Protects file confidentiality
+    and authenticity. \\ \hline
+
+    Reed-Solomon &
+    Reconstruction using any two valid
+    fragments out of four. &
+    Tolerates the loss of two fragments
+    per encoded block. \\ \hline
+
+    \rowcolor{testPanel}
+    Storage Quota &
+    Storage operations restricted to
+    allocated capacity. &
+    Prevents excessive consumption
+    of peer storage resources. \\ \hline
+
+    BLAKE2b &
+    Detection of modified or corrupted fragments. &
+    Enables reliable fragment integrity
+    verification. \\ \hline
+
+    \rowcolor{testPanel}
+    Access Control &
+    Private file contents restricted to
+    authorised users. &
+    Preserves file ownership
+    and data privacy. \\ \hline
+    \end{tabular}%
+    }
+    \vfill
+\end{frame}
+
+
+% Slide 34 | EXPECTED RESULTS AND ANALYSIS (3/3)
+\topic{18}{EXPECTED RESULTS AND ANALYSIS (3/3)}
+\begin{frame}[t]{System-Level Results}
+    \vfill
+    \centering
+    \testsetup
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{|p{3.5cm}|p{5.5cm}|p{6.0cm}|}
+    \hline
+    \rowcolor{testTeal}
+    \testhead{System Parameter} &
+    \testhead{Expected Result} &
+    \testhead{Analysis} \\ \hline
+
+    \rowcolor{testPanel}
+    Functionality &
+    Successful end-to-end file upload,
+    distribution and retrieval. &
+    Supports complete decentralised
+    storage operations. \\ \hline
+
+    Security &
+    Encrypted file storage with authorised
+    access to readable content. &
+    Maintains data confidentiality across
+    participating storage peers. \\ \hline
+
+    \rowcolor{testPanel}
+    Performance &
+    Efficient parallel fragment transfers
+    across available peers. &
+    Has the potential to improve upload
+    and retrieval efficiency. \\ \hline
+
+    Scalability &
+    Expansion of storage capacity as
+    additional peers contribute space. &
+    Supports incremental infrastructure
+    expansion without a central storage server. \\ \hline
+
+    \rowcolor{testPanel}
+    Fault Tolerance &
+    Successful file reconstruction despite
+    partial fragment loss. &
+    Improves data availability through
+    Reed-Solomon redundancy. \\ \hline
+
+    Storage Optimisation &
+    Productive utilisation of unused
+    storage capacity. &
+    Reduces the potential need for
+    additional storage infrastructure. \\ \hline
+
+    \rowcolor{testPanel}
+    Reliability &
+    Safe fragment migration and cleanup
+    during storage redistribution. &
+    Supports data availability and
+    storage consistency. \\ \hline
+
+    \end{tabular}%
+    }
+    \vfill
+\end{frame}
+
+% Slide 27 | CONCLUSION
+\topic{19}{CONCLUSION}
+\begin{frame}[t]{Shared storage for trusted groups}
+  \vspace{7mm}
+  \begin{itemize}
+    \spacedlist
+    \item Ryve lets members pool spare disk space while setting their own limits.
+    \item Owners encrypt files locally and keep the keys and file metadata.
+    \item Recovery depends on enough valid fragments surviving for every block.
+    \item Phase I defined the architecture and the tests for the prototype.
+    \item Phase II will measure how well the design works when peers go offline.
+  \end{itemize}
+\end{frame}
+
+% Slide 28 | FUTURE SCOPE
+\topic{20}{FUTURE SCOPE}
+\begin{frame}[t]{Next steps for Ryve}
+  \vspace{7mm}
+  \begin{itemize}
+    \spacedlist
+    \item Complete the prototype and test recovery across multiple computers.
+    \item Add background checks to detect missing or damaged fragments.
+    \item Verify each replacement before removing the previous copy.
+    \item Let users open network files directly through their file manager.
+    \item Explore mobile storage that respects battery and connection limits.
+  \end{itemize}
+\end{frame}
+
+% Slide 29 | REFERENCES (1/4)
+\topic{21}{REFERENCES (1/4)}
+\begin{frame}
+  \fontsize{8.8}{11.5}\selectfont
+  \sourceentry{1}{F. Pakana, N. Sohrabi, H. Dong, Z. Tari, and N. Moustafa, ``ERT: Data placement based on estimated response time for P2P storage systems,'' J. Parallel Distrib. Comput., vol. 197, Art. no. 105022, Mar. 2025, doi: 10.1016/j.jpdc.2024.105022.}
+  \sourceentry{2}{I. Stoica, R. Morris, D. Karger, M. F. Kaashoek, and H. Balakrishnan, ``Chord: A scalable peer-to-peer lookup service for Internet applications,'' in Proc. ACM SIGCOMM, 2001, pp. 149--160, doi: 10.1145/383059.383071.}
+  \sourceentry{3}{A. Rowstron and P. Druschel, ``Pastry: Scalable, decentralized object location, and routing for large-scale peer-to-peer systems,'' in Middleware 2001, ser. Lecture Notes in Computer Science, vol. 2218. Berlin, Germany: Springer, 2001, pp. 329--350.}
+  \sourceentry{4}{P. Maymounkov and D. Mazi\`eres, ``Kademlia: A peer-to-peer information system based on the XOR metric,'' in Peer-to-Peer Systems, ser. Lecture Notes in Computer Science, vol. 2429. Berlin, Germany: Springer, 2002, pp. 53--65, doi: 10.1007/3-540-45748-8\_5.}
+\end{frame}
+
+% Slide 30 | REFERENCES (2/4)
+\topic{21}{REFERENCES (2/4)}
+\begin{frame}
+  \fontsize{8.8}{11.5}\selectfont
+  \sourceentry{5}{J. Benet, ``IPFS---Content addressed, versioned, P2P file system,'' 2014, arXiv:1407.3561, doi: 10.48550/arXiv.1407.3561.}
+  \sourceentry{6}{Storj Labs, Inc., ``Storj: A decentralized cloud storage network framework,'' white paper, ver. 3.0, Oct. 30, 2018.}
+  \sourceentry{7}{J. Byers, J. Considine, and M. Mitzenmacher, ``Simple load balancing for distributed hash tables,'' in Peer-to-Peer Systems II, ser. Lecture Notes in Computer Science, vol. 2735. Berlin, Germany: Springer, 2003, pp. 80--87.}
+  \sourceentry{8}{E. K. Lua, J. Crowcroft, M. Pias, R. Sharma, and S. Lim, ``A survey and comparison of peer-to-peer overlay network schemes,'' IEEE Commun. Surveys Tuts., vol. 7, no. 2, pp. 72--93, 2nd Quart., 2005, doi: 10.1109/COMST.2005.1610546.}
+\end{frame}
+
+% Slide 31 | REFERENCES (3/4)
+\topic{21}{REFERENCES (3/4)}
+\begin{frame}
+  \fontsize{8.8}{11.5}\selectfont
+  \sourceentry{9}{K. Jindal, H. Kharb, and R. K. Nirala, ``P2P-SFS: Secured peer-to-peer file sharing with end-to-end encryption and authentication,'' in Proc. Int. Conf. Intell. Innovative Technol. Comput., Electr. Electron. (IITCEE), 2026, doi: 10.1109/IITCEE67948.2026.11394461.}
+  \sourceentry{10}{R. R. Rahat et al., ``An end-to-end encrypted peer-to-peer chat system with self-sovereign identity,'' in Proc. 27th Int. Conf. Comput. Inf. Technol. (ICCIT), 2024, pp. 3486--3492, doi: 10.1109/ICCIT64611.2024.11022566.}
+  \sourceentry{11}{V. Sharma, M. K. Pandey, J. Gupta, and H. Kishan, ``Peer to peer communication using web sockets and web RTC,'' in Proc. Int. Conf. Emerging Innovations Adv. Comput. (INNO-COMP), 2024, pp. 627--634, doi: 10.1109/INNOCOMP63224.2024.00108.}
+\end{frame}
+
+% Slide 32 | REFERENCES (4/4)
+\topic{21}{REFERENCES (4/4)}
+\begin{frame}
+  \fontsize{8.8}{11.5}\selectfont
+  \sourceentry{12}{Y. Naito, T. Uemura, and T. Hoshiai, ``A study on connectivity evaluation among peer groups in pure P2P networks,'' in Proc. 25th Int. Conf. Adv. Commun. Technol. (ICACT), 2023, pp. 298--302, doi: 10.23919/ICACT56868.2023.10079579.}
+  \sourceentry{13}{J. Presley et al., ``Hydra: A scalable decentralized P2P storage federation for large scientific datasets,'' in Proc. Int. Conf. Comput., Netw. Commun. (ICNC), 2024, pp. 810--816, doi: 10.1109/ICNC59896.2024.10556269.}
+  \sourceentry{14}{H. Shin, M. Lee, and S. Kim, ``Space and cost-efficient Reed-Solomon code based distributed storage mechanism for IPFS,'' in Proc. 14th Int. Conf. Inf. Commun. Technol. Converg. (ICTC), 2023, pp. 1165--1169, doi: 10.1109/ICTC58733.2023.10392473.}
+\end{frame}
+
+% Slide 33 | Closing
+\topic{}{}\setbeamertemplate{headline}{}
+\begin{frame}
+  \centering
+  {\color{Ink}\fontsize{42}{46}\selectfont\bfseries Thank You !\par}
+  \vspace{4mm}
+  {\color{Accent}\LARGE\bfseries Ryve --- Team 7\par}
+\end{frame}
+
+\end{document}
